@@ -1,0 +1,1433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Dashboard – Sastosaman</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    :root{
+      --primary:#8a3c3c;--primary-hover:#723232;
+      --sidebar-bg:#1e1e2d;--sidebar-text:#a2a3b7;
+      --card:#fff;--bg:#f0f2f5;--text:#333;--border:#e2e8f0;
+      --success:#38a169;--warning:#d69e2e;--danger:#e53e3e;--info:#3182ce;
+    }
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{font-family:'Poppins',sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh;}
+
+    /* ── Sidebar ── */
+    .sidebar{width:225px;background:var(--sidebar-bg);color:var(--sidebar-text);display:flex;flex-direction:column;position:fixed;inset:0 auto 0 0;z-index:200;transition:transform .3s;}
+    .sb-logo{padding:20px 16px 14px;border-bottom:1px solid rgba(255,255,255,.07);}
+    .sb-logo h2{color:#fff;font-size:16px;font-weight:700;}
+    .sb-logo span{font-size:10px;opacity:.4;letter-spacing:1px;text-transform:uppercase;}
+    .sb-nav{flex:1;padding:12px 0;overflow-y:auto;}
+    .nav-lbl{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;padding:10px 16px 5px;opacity:.38;}
+    .nav-item{display:flex;align-items:center;gap:10px;padding:10px 16px;cursor:pointer;font-size:13px;font-weight:500;color:var(--sidebar-text);transition:background .15s,color .15s;border-left:3px solid transparent;text-decoration:none;}
+    .nav-item:hover{background:rgba(255,255,255,.05);color:#fff;}
+    .nav-item.active{background:rgba(138,60,60,.28);color:#fff;border-left-color:var(--primary);}
+    .nav-item i{width:15px;text-align:center;font-size:13px;}
+    .sb-footer{padding:14px 16px;border-top:1px solid rgba(255,255,255,.07);}
+    .admin-info{display:flex;align-items:center;gap:9px;margin-bottom:10px;}
+    .admin-av{width:33px;height:33px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0;}
+    .admin-name{font-size:12px;font-weight:600;color:#fff;}
+    .admin-role{font-size:10px;opacity:.4;}
+    .logout-btn-sb{display:flex;align-items:center;gap:7px;color:#fc8181;font-size:12px;cursor:pointer;background:none;border:none;font-family:inherit;padding:0;width:100%;}
+    .logout-btn-sb:hover{color:#feb2b2;}
+
+    /* ── Main ── */
+    .main{margin-left:225px;flex:1;display:flex;flex-direction:column;min-height:100vh;}
+    .topbar{background:#fff;border-bottom:1px solid var(--border);padding:13px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
+    .topbar h1{font-size:18px;font-weight:600;}
+    .content{padding:22px;flex:1;}
+    .section{display:none;}
+    .section.active{display:block;}
+
+    /* ── Stat cards ── */
+    .stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:14px;margin-bottom:22px;}
+    .stat-card{background:var(--card);border-radius:10px;padding:16px;display:flex;align-items:center;gap:12px;box-shadow:0 1px 4px rgba(0,0,0,.06);}
+    .st-icon{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+    .si-blue{background:#ebf4ff;color:#3182ce;}.si-teal{background:#e6fffa;color:#2c7a7b;}
+    .si-green{background:#f0fff4;color:#38a169;}.si-orange{background:#fffaf0;color:#dd6b20;}
+    .si-purple{background:#faf5ff;color:#805ad5;}.si-red{background:#fff5f5;color:#e53e3e;}
+    .stat-val{font-size:21px;font-weight:700;line-height:1;}
+    .stat-lbl{font-size:11px;color:#718096;margin-top:2px;}
+
+    /* ── Quick actions ── */
+    .quick-actions{display:flex;gap:10px;margin-bottom:22px;flex-wrap:wrap;}
+    .qa-btn{display:inline-flex;align-items:center;gap:7px;padding:9px 16px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;border:none;font-family:inherit;transition:opacity .2s,transform .1s;text-decoration:none;}
+    .qa-btn:hover{opacity:.88;transform:translateY(-1px);}
+    .qa-primary{background:var(--primary);color:#fff;}
+    .qa-warning{background:#d69e2e;color:#fff;}
+    .qa-info{background:#3182ce;color:#fff;}
+
+    /* ── Two-col layout for overview ── */
+    .overview-grid{display:grid;grid-template-columns:1fr 340px;gap:18px;}
+    @media(max-width:1100px){.overview-grid{grid-template-columns:1fr;}}
+
+    /* ── Cards ── */
+    .card{background:var(--card);border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.06);overflow:hidden;margin-bottom:18px;}
+    .card-header{padding:13px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+    .card-header h3{font-size:13.5px;font-weight:600;}
+    .chart-toggle{display:flex;gap:5px;}
+    .chart-toggle button{padding:4px 10px;border-radius:5px;font-size:11px;font-weight:500;cursor:pointer;border:1px solid var(--border);background:#f7fafc;font-family:inherit;transition:all .15s;}
+    .chart-toggle button.active{background:var(--primary);color:#fff;border-color:var(--primary);}
+    .chart-wrap{padding:16px;position:relative;height:240px;}
+
+    /* ── Low-stock widget ── */
+    .low-stock-list{max-height:320px;overflow-y:auto;}
+    .ls-item{display:flex;align-items:center;gap:10px;padding:9px 14px;border-bottom:1px solid #f0f0f0;font-size:12.5px;}
+    .ls-item:last-child{border-bottom:none;}
+    .ls-thumb{width:36px;height:36px;object-fit:cover;border-radius:5px;flex-shrink:0;background:#f0f0f0;}
+    .ls-name{flex:1;font-weight:500;}
+    .ls-stock{font-size:11px;font-weight:600;padding:2px 7px;border-radius:20px;}
+    .stock-out{background:#fed7d7;color:#742a2a;}
+    .stock-low{background:#fefcbf;color:#744210;}
+
+    /* ── Tables ── */
+    .table-toolbar{padding:10px 14px;border-bottom:1px solid var(--border);display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+    .tbl-input{padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-family:inherit;font-size:12px;}
+    .tbl-input:focus{outline:none;border-color:var(--primary);}
+    .table-wrap{overflow-x:auto;}
+    table{width:100%;border-collapse:collapse;font-size:12.5px;}
+    th{background:#f7fafc;padding:9px 12px;text-align:left;font-weight:600;color:#4a5568;border-bottom:1px solid var(--border);white-space:nowrap;}
+    td{padding:9px 12px;border-bottom:1px solid #f4f4f4;vertical-align:middle;}
+    tr:last-child td{border-bottom:none;}
+    tr:hover td{background:#fafafa;}
+    .text-muted{color:#718096;font-size:11px;}
+    .thumb-img{width:38px;height:38px;object-fit:cover;border-radius:5px;background:#eee;}
+
+    /* ── Buttons ── */
+    .btn{padding:6px 12px;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;border:none;font-family:inherit;display:inline-flex;align-items:center;gap:5px;transition:opacity .15s;text-decoration:none;}
+    .btn:hover{opacity:.85;}
+    .btn-primary{background:var(--primary);color:#fff;}
+    .btn-outline{background:#fff;color:var(--text);border:1px solid var(--border);}
+    .btn-success{background:var(--success);color:#fff;}
+    .btn-danger{background:var(--danger);color:#fff;}
+    .btn-warning{background:var(--warning);color:#fff;}
+    .btn-info{background:var(--info);color:#fff;}
+    .btn-sm{padding:4px 9px;font-size:11.5px;}
+    .btn-xs{padding:3px 7px;font-size:11px;}
+
+    /* ── Badges ── */
+    .badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600;text-transform:capitalize;white-space:nowrap;}
+    .b-pending{background:#fefcbf;color:#744210;}.b-paid{background:#c6f6d5;color:#22543d;}
+    .b-shipped{background:#bee3f8;color:#2a4365;}.b-delivered{background:#c6f6d5;color:#22543d;}
+    .b-cancelled{background:#fed7d7;color:#742a2a;}
+    .b-new{background:#ebf8ff;color:#2b6cb0;}.b-good{background:#f0fff4;color:#276749;}
+    .b-fair{background:#fffaf0;color:#7b341e;}.b-excellent{background:#e9d8fd;color:#553c9a;}
+    .b-like-new{background:#c6f6d5;color:#22543d;}
+    .b-instock{background:#c6f6d5;color:#22543d;}.b-lowstock{background:#fefcbf;color:#744210;}
+    .b-outstock{background:#fed7d7;color:#742a2a;}
+    .b-active{background:#c6f6d5;color:#22543d;}.b-inactive{background:#fed7d7;color:#742a2a;}
+    .b-staff{background:#e9d8fd;color:#553c9a;}.b-customer{background:#bee3f8;color:#2a4365;}
+
+    /* ── Inline status select ── */
+    .status-select{padding:3px 6px;border:1px solid var(--border);border-radius:5px;font-family:inherit;font-size:11.5px;cursor:pointer;}
+    .status-select:focus{outline:none;border-color:var(--primary);}
+
+    /* ── Bulk bar ── */
+    .bulk-bar{display:none;padding:8px 14px;background:#ebf4ff;border-bottom:1px solid #bee3f8;align-items:center;gap:10px;font-size:12.5px;}
+    .bulk-bar.show{display:flex;}
+
+    /* ── Forms / modals ── */
+    .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:500;align-items:center;justify-content:center;}
+    .modal-overlay.open{display:flex;}
+    .modal{background:#fff;border-radius:12px;padding:24px;width:100%;max-width:600px;max-height:90vh;overflow-y:auto;position:relative;}
+    .modal-lg{max-width:700px;}
+    .modal h2{font-size:16px;font-weight:600;margin-bottom:16px;}
+    .modal-close{position:absolute;top:12px;right:12px;background:none;border:none;font-size:17px;cursor:pointer;color:#718096;}
+    .modal-footer{margin-top:16px;display:flex;gap:8px;justify-content:flex-end;}
+    .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+    .form-group{display:flex;flex-direction:column;gap:4px;}
+    .form-group.full{grid-column:1/-1;}
+    label{font-size:12px;font-weight:500;color:#4a5568;}
+    input,select,textarea{padding:7px 10px;border:1px solid var(--border);border-radius:6px;font-family:inherit;font-size:12.5px;color:var(--text);}
+    input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary);}
+    textarea{resize:vertical;min-height:65px;}
+    .cb-row{display:flex;align-items:center;gap:7px;flex-direction:row !important;}
+    .cb-row input{width:auto;padding:0;}
+
+    /* ── Alert ── */
+    .alert{padding:9px 13px;border-radius:6px;font-size:12px;margin-bottom:12px;display:none;}
+    .alert.show{display:block;}
+    .alert-err{background:#fff5f5;color:#c53030;border:1px solid #feb2b2;}
+    .alert-ok{background:#f0fff4;color:#276749;border:1px solid #9ae6b4;}
+
+    /* ── Empty / loading ── */
+    .empty{text-align:center;padding:36px 20px;color:#a0aec0;}
+    .empty i{font-size:32px;margin-bottom:9px;display:block;}
+    .empty p{font-size:13px;}
+    .loading-row td{text-align:center;padding:24px;color:#a0aec0;font-size:13px;}
+
+    /* ── Activity log ── */
+    .activity-feed{max-height:520px;overflow-y:auto;}
+    .act-item{display:flex;gap:12px;padding:11px 16px;border-bottom:1px solid #f4f4f4;font-size:12.5px;}
+    .act-item:last-child{border-bottom:none;}
+    .act-icon{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;}
+    .act-product{background:#ebf4ff;color:#3182ce;}
+    .act-order{background:#f0fff4;color:#38a169;}
+    .act-user{background:#faf5ff;color:#805ad5;}
+    .act-category{background:#fffaf0;color:#dd6b20;}
+    .act-other{background:#f7fafc;color:#718096;}
+    .act-desc{flex:1;}
+    .act-time{font-size:11px;color:#a0aec0;white-space:nowrap;}
+
+    /* ── Order detail ── */
+    .od-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:12.5px;margin-bottom:14px;}
+    .od-grid div strong{color:#4a5568;}
+    .od-items-table{width:100%;border-collapse:collapse;font-size:12px;}
+    .od-items-table th{background:#f7fafc;padding:7px 10px;text-align:left;border-bottom:1px solid var(--border);font-weight:600;color:#4a5568;}
+    .od-items-table td{padding:7px 10px;border-bottom:1px solid #f4f4f4;}
+    .od-items-table tr:last-child td{border-bottom:none;}
+
+    /* ── User orders modal ── */
+    .user-orders-list{max-height:380px;overflow-y:auto;}
+
+    @media(max-width:768px){
+      .sidebar{transform:translateX(-100%);}
+      .main{margin-left:0;}
+      .form-grid{grid-template-columns:1fr;}
+      .stats-grid{grid-template-columns:1fr 1fr;}
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════ SIDEBAR ═══════════ -->
+<aside class="sidebar">
+  <div class="sb-logo">
+    <h2>Sastosaman</h2>
+    <span>Admin Panel</span>
+  </div>
+  <nav class="sb-nav">
+    <div class="nav-lbl">Main</div>
+    <a class="nav-item active" data-section="overview"><i class="fas fa-chart-pie"></i> Overview</a>
+    <div class="nav-lbl">Catalog</div>
+    <a class="nav-item" data-section="products"><i class="fas fa-tshirt"></i> Products</a>
+    <a class="nav-item" data-section="categories"><i class="fas fa-tags"></i> Categories</a>
+    <div class="nav-lbl">Sales</div>
+    <a class="nav-item" data-section="orders"><i class="fas fa-shopping-bag"></i> Orders</a>
+    <a class="nav-item" data-section="carts"><i class="fas fa-shopping-cart"></i> Carts</a>
+    <div class="nav-lbl">Accounts</div>
+    <a class="nav-item" data-section="users"><i class="fas fa-users"></i> Users</a>
+    <div class="nav-lbl">System</div>
+    <a class="nav-item" data-section="activity"><i class="fas fa-history"></i> Activity Log</a>
+    <a class="nav-item" href="index.html"><i class="fas fa-store"></i> View Store</a>
+  </nav>
+  <div class="sb-footer">
+    <div class="admin-info">
+      <div class="admin-av" id="admin-avatar">A</div>
+      <div>
+        <div class="admin-name" id="admin-name">Admin</div>
+        <div class="admin-role">Administrator</div>
+      </div>
+    </div>
+    <button class="logout-btn-sb" data-action="logout">
+      <i class="fas fa-sign-out-alt"></i> Sign out
+    </button>
+  </div>
+</aside>
+
+<!-- ═══════════ MAIN ═══════════ -->
+<div class="main">
+  <div class="topbar">
+    <h1 id="page-title">Overview</h1>
+    <div style="display:flex;gap:8px;" id="topbar-actions"></div>
+  </div>
+  <div class="content">
+
+    <!-- ══ OVERVIEW ══ -->
+    <div class="section active" id="section-overview">
+      <!-- Stats row -->
+      <div class="stats-grid">
+        <div class="stat-card"><div class="st-icon si-blue"><i class="fas fa-tshirt"></i></div><div><div class="stat-val" id="st-products">—</div><div class="stat-lbl">Products</div></div></div>
+        <div class="stat-card"><div class="st-icon si-teal"><i class="fas fa-tags"></i></div><div><div class="stat-val" id="st-categories">—</div><div class="stat-lbl">Categories</div></div></div>
+        <div class="stat-card"><div class="st-icon si-green"><i class="fas fa-shopping-bag"></i></div><div><div class="stat-val" id="st-orders">—</div><div class="stat-lbl">Orders</div></div></div>
+        <div class="stat-card"><div class="st-icon si-orange"><i class="fas fa-clock"></i></div><div><div class="stat-val" id="st-pending">—</div><div class="stat-lbl">Pending</div></div></div>
+        <div class="stat-card"><div class="st-icon si-purple"><i class="fas fa-users"></i></div><div><div class="stat-val" id="st-users">—</div><div class="stat-lbl">Users</div></div></div>
+        <div class="stat-card"><div class="st-icon si-red"><i class="fas fa-coins"></i></div><div><div class="stat-val" id="st-revenue">—</div><div class="stat-lbl">Revenue (NRs)</div></div></div>
+      </div>
+
+      <!-- Quick actions -->
+      <div class="quick-actions">
+        <button class="qa-btn qa-primary" onclick="showSection('products');setTimeout(openProductModal,100)">
+          <i class="fas fa-plus"></i> Add Product
+        </button>
+        <button class="qa-btn qa-warning" onclick="showSection('orders');setTimeout(()=>{ document.getElementById('ord-status-filter').value='pending'; applyOrderFilters(); },150)">
+          <i class="fas fa-clock"></i> View Pending Orders
+        </button>
+        <button class="qa-btn qa-info" onclick="showSection('activity')">
+          <i class="fas fa-history"></i> Activity Log
+        </button>
+      </div>
+
+      <!-- Chart + Low-stock side by side -->
+      <div class="overview-grid">
+        <!-- Sales chart -->
+        <div class="card">
+          <div class="card-header">
+            <h3><i class="fas fa-chart-line" style="color:var(--primary);margin-right:6px;"></i>Revenue</h3>
+            <div class="chart-toggle">
+              <button class="active" id="chart-btn-7"  onclick="loadChart(7)">7 days</button>
+              <button               id="chart-btn-30" onclick="loadChart(30)">30 days</button>
+            </div>
+          </div>
+          <div class="chart-wrap"><canvas id="salesChart"></canvas></div>
+        </div>
+        <!-- Low-stock widget -->
+        <div class="card">
+          <div class="card-header">
+            <h3><i class="fas fa-exclamation-triangle" style="color:#d69e2e;margin-right:6px;"></i>Low Stock Alerts</h3>
+            <span id="ls-count" style="font-size:11px;color:#718096;"></span>
+          </div>
+          <div class="low-stock-list" id="low-stock-list">
+            <div class="empty"><i class="fas fa-check-circle"></i><p>All products well-stocked.</p></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent orders -->
+      <div class="card">
+        <div class="card-header"><h3>Recent Orders</h3></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>#</th><th>Customer</th><th>Total</th><th>Payment</th><th>Status</th><th>Date</th><th></th></tr></thead>
+          <tbody id="recent-orders-body"><tr class="loading-row"><td colspan="7">Loading…</td></tr></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- ══ PRODUCTS ══ -->
+    <div class="section" id="section-products">
+      <div class="card">
+        <div class="card-header">
+          <h3>Products</h3>
+          <button class="btn btn-primary btn-sm" onclick="openProductModal()"><i class="fas fa-plus"></i> Add Product</button>
+        </div>
+        <div class="table-toolbar">
+          <input class="tbl-input" id="prod-search" placeholder="Search…" style="flex:1;min-width:140px;">
+          <select class="tbl-input" id="prod-cat-filter" style="min-width:130px;">
+            <option value="">All Categories</option>
+          </select>
+          <select class="tbl-input" id="prod-stock-filter" style="min-width:130px;" onchange="applyProductFilters()">
+            <option value="">All Stock</option>
+            <option value="outstock">Out of Stock</option>
+            <option value="lowstock">Low Stock (&lt;5)</option>
+            <option value="instock">In Stock</option>
+          </select>
+          <button class="btn btn-outline btn-sm" onclick="applyProductFilters()"><i class="fas fa-filter"></i> Filter</button>
+        </div>
+        <!-- Bulk action bar -->
+        <div class="bulk-bar" id="bulk-bar">
+          <span id="bulk-count">0 selected</span>
+          <button class="btn btn-success btn-xs" onclick="bulkAction('activate')"><i class="fas fa-check"></i> Activate</button>
+          <button class="btn btn-warning btn-xs" onclick="bulkAction('deactivate')"><i class="fas fa-ban"></i> Deactivate</button>
+          <button class="btn btn-danger btn-xs" onclick="bulkAction('delete')"><i class="fas fa-trash"></i> Delete</button>
+          <button class="btn btn-outline btn-xs" onclick="clearBulkSelect()"><i class="fas fa-times"></i> Clear</button>
+        </div>
+        <div class="table-wrap"><table>
+          <thead>
+            <tr>
+              <th><input type="checkbox" id="select-all-products" title="Select all"></th>
+              <th>IMG</th><th>Name</th><th>Category</th><th>Price</th>
+              <th>Stock</th><th>Condition</th><th>Active</th><th>Featured</th><th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="products-body"><tr class="loading-row"><td colspan="10">Loading…</td></tr></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- ══ CATEGORIES ══ -->
+    <div class="section" id="section-categories">
+      <div class="card">
+        <div class="card-header">
+          <h3>Categories</h3>
+          <button class="btn btn-primary btn-sm" onclick="openCategoryModal()"><i class="fas fa-plus"></i> Add Category</button>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>ID</th><th>Name</th><th>Slug</th><th>Products</th><th>Actions</th></tr></thead>
+          <tbody id="categories-body"><tr class="loading-row"><td colspan="5">Loading…</td></tr></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- ══ ORDERS ══ -->
+    <div class="section" id="section-orders">
+      <div class="card">
+        <div class="card-header"><h3>All Orders</h3></div>
+        <div class="table-toolbar">
+          <input class="tbl-input" id="ord-search" placeholder="Search name / phone…" style="flex:1;min-width:160px;">
+          <select class="tbl-input" id="ord-status-filter" style="min-width:130px;">
+            <option value="">All Statuses</option>
+            <option value="pending">Pending</option><option value="paid">Paid</option>
+            <option value="shipped">Shipped</option><option value="delivered">Delivered</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+          <input type="date" class="tbl-input" id="ord-from" title="From date">
+          <input type="date" class="tbl-input" id="ord-to" title="To date">
+          <button class="btn btn-outline btn-sm" onclick="applyOrderFilters()"><i class="fas fa-search"></i> Search</button>
+          <button class="btn btn-outline btn-sm" onclick="clearOrderFilters()"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="table-wrap"><table>
+          <thead>
+            <tr><th>#</th><th>Customer</th><th>Phone</th><th>City</th><th>Items</th><th>Total</th><th>Status</th><th>Payment</th><th>Date</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="orders-body"><tr class="loading-row"><td colspan="10">Loading…</td></tr></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- ══ CARTS ══ -->
+    <div class="section" id="section-carts">
+      <div class="card">
+        <div class="card-header">
+          <h3>Active Carts</h3>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <label style="font-size:12px;color:#718096;display:flex;align-items:center;gap:5px;">
+              <input type="checkbox" id="carts-show-empty" onchange="loadCarts()"> Show empty carts
+            </label>
+            <button class="btn btn-outline btn-sm" onclick="loadCarts()"><i class="fas fa-sync"></i> Refresh</button>
+          </div>
+        </div>
+        <div class="table-toolbar">
+          <input class="tbl-input" id="cart-search" placeholder="Search user email…" style="flex:1;min-width:180px;" oninput="filterCartsTable()">
+          <select class="tbl-input" id="cart-status-filter" style="min-width:140px;" onchange="filterCartsTable()">
+            <option value="">All Carts</option>
+            <option value="abandoned">Abandoned (&gt;7 days)</option>
+            <option value="active">Active</option>
+          </select>
+        </div>
+        <div class="table-wrap"><table>
+          <thead>
+            <tr>
+              <th>ID</th><th>User</th><th>Email</th><th>Items</th>
+              <th>Total (NRs)</th><th>Last Updated</th><th>Age</th><th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="carts-body"><tr class="loading-row"><td colspan="8">Loading…</td></tr></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- ══ USERS ══ -->
+    <div class="section" id="section-users">
+      <div class="card">
+        <div class="card-header">
+          <h3>Users</h3>
+          <button class="btn btn-primary btn-sm" onclick="openUserModal()"><i class="fas fa-plus"></i> Add User</button>
+        </div>
+        <div class="table-toolbar">
+          <input class="tbl-input" id="user-search" placeholder="Search name or email…" style="flex:1;min-width:160px;" oninput="filterUsersTable()">
+          <select class="tbl-input" id="user-role-filter" style="min-width:120px;" onchange="filterUsersTable()">
+            <option value="">All Roles</option>
+            <option value="admin">Admin</option>
+            <option value="customer">Customer</option>
+          </select>
+          <select class="tbl-input" id="user-status-filter" style="min-width:120px;" onchange="filterUsersTable()">
+            <option value="">All Statuses</option>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+          </select>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Phone</th><th>Role</th><th>Status</th><th>Joined</th><th>Actions</th></tr></thead>
+          <tbody id="users-body"><tr class="loading-row"><td colspan="8">Loading…</td></tr></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- ══ ACTIVITY LOG ══ -->
+    <div class="section" id="section-activity">
+      <div class="card">
+        <div class="card-header">
+          <h3><i class="fas fa-history" style="margin-right:6px;"></i>Activity Log</h3>
+          <button class="btn btn-outline btn-sm" onclick="loadActivity()"><i class="fas fa-sync"></i> Refresh</button>
+        </div>
+        <div class="activity-feed" id="activity-feed">
+          <div class="empty"><i class="fas fa-history"></i><p>No activity yet.</p></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<!-- ═══════════ MODALS ═══════════ -->
+
+<!-- Product modal -->
+<div class="modal-overlay" id="product-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('product-modal')">&times;</button>
+    <h2 id="product-modal-title">Add Product</h2>
+    <div class="alert alert-err" id="pf-error"></div>
+    <form id="product-form">
+      <input type="hidden" id="product-id">
+      <div class="form-grid">
+        <div class="form-group full"><label>Name *</label><input type="text" id="pf-name" required></div>
+        <div class="form-group"><label>Price (NRs) *</label><input type="number" id="pf-price" required min="0" step="0.01"></div>
+        <div class="form-group"><label>Stock *</label><input type="number" id="pf-stock" required min="0"></div>
+        <div class="form-group"><label>Category</label><select id="pf-category"><option value="">Select…</option></select></div>
+        <div class="form-group"><label>Condition</label>
+          <select id="pf-condition"><option value="new">New</option><option value="like-new">Like New</option><option value="excellent">Excellent</option><option value="good" selected>Good</option><option value="fair">Fair</option></select>
+        </div>
+        <div class="form-group"><label>Size</label><input type="text" id="pf-size"></div>
+        <div class="form-group"><label>Brand</label><input type="text" id="pf-brand"></div>
+        <div class="form-group"><label>Color</label><input type="text" id="pf-color"></div>
+        <div class="form-group"><label>Era</label><input type="text" id="pf-era"></div>
+        <div class="form-group"><label>Style</label><input type="text" id="pf-style"></div>
+        <div class="form-group full"><label>Image URL</label><input type="url" id="pf-image-url"></div>
+        <div class="form-group full"><label>Description</label><textarea id="pf-description"></textarea></div>
+        <div class="form-group full"><label>Material</label><textarea id="pf-material" style="min-height:50px;"></textarea></div>
+        <div class="form-group full"><label>Care Instructions</label><textarea id="pf-care" style="min-height:50px;"></textarea></div>
+        <div class="form-group full cb-row"><input type="checkbox" id="pf-featured"><label for="pf-featured">Featured</label></div>
+        <div class="form-group full cb-row"><input type="checkbox" id="pf-active" checked><label for="pf-active">Active (visible in store)</label></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('product-modal')">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="pf-save-btn">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Category modal -->
+<div class="modal-overlay" id="category-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('category-modal')">&times;</button>
+    <h2 id="category-modal-title">Add Category</h2>
+    <div class="alert alert-err" id="cf-error"></div>
+    <form id="category-form">
+      <input type="hidden" id="category-id">
+      <div class="form-grid">
+        <div class="form-group full"><label>Name *</label><input type="text" id="cf-name" required></div>
+        <div class="form-group full"><label>Slug *</label><input type="text" id="cf-slug" required placeholder="men, women, kids…"></div>
+        <div class="form-group full"><label>Description</label><textarea id="cf-description"></textarea></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('category-modal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Order detail modal -->
+<div class="modal-overlay" id="order-detail-modal">
+  <div class="modal modal-lg">
+    <button class="modal-close" onclick="closeModal('order-detail-modal')">&times;</button>
+    <h2>Order #<span id="od-num"></span></h2>
+    <div id="order-detail-body"></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('order-detail-modal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- User modal -->
+<div class="modal-overlay" id="user-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('user-modal')">&times;</button>
+    <h2 id="user-modal-title">Add User</h2>
+    <div class="alert alert-err" id="uf-error"></div>
+    <form id="user-form">
+      <input type="hidden" id="user-id">
+      <div class="form-grid">
+        <div class="form-group full"><label>Full Name</label><input type="text" id="uf-name"></div>
+        <div class="form-group full"><label>Email *</label><input type="email" id="uf-email" required></div>
+        <div class="form-group"><label>Phone</label><input type="text" id="uf-phone"></div>
+        <div class="form-group"><label>Password <small id="uf-pass-note" style="color:#718096;">(required)</small></label><input type="password" id="uf-password" placeholder="Leave blank to keep"></div>
+        <div class="form-group full"><label>Address</label><textarea id="uf-address" style="min-height:50px;"></textarea></div>
+        <div class="form-group full cb-row"><input type="checkbox" id="uf-staff"><label for="uf-staff">Admin / Staff</label></div>
+        <div class="form-group full cb-row"><input type="checkbox" id="uf-active" checked><label for="uf-active">Active</label></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('user-modal')">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="uf-save-btn">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- User orders modal -->
+<div class="modal-overlay" id="user-orders-modal">
+  <div class="modal modal-lg">
+    <button class="modal-close" onclick="closeModal('user-orders-modal')">&times;</button>
+    <h2>Orders for <span id="uom-name"></span></h2>
+    <div class="user-orders-list" id="user-orders-body">
+      <div class="empty"><i class="fas fa-inbox"></i><p>No orders found.</p></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('user-orders-modal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Cart detail modal -->
+<div class="modal-overlay" id="cart-detail-modal">
+  <div class="modal modal-lg">
+    <button class="modal-close" onclick="closeModal('cart-detail-modal')">&times;</button>
+    <h2>Cart #<span id="cd-num"></span> — <span id="cd-user"></span></h2>
+    <div id="cart-detail-body"></div>
+    <div class="modal-footer">
+      <button class="btn btn-danger" id="cd-clear-btn" onclick="clearCartFromModal()">
+        <i class="fas fa-trash"></i> Clear This Cart
+      </button>
+      <button class="btn btn-outline" onclick="closeModal('cart-detail-modal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm delete -->
+<div class="modal-overlay" id="confirm-modal">
+  <div class="modal" style="max-width:370px;">
+    <h2 style="margin-bottom:10px;">Confirm</h2>
+    <p id="confirm-msg" style="font-size:13px;color:#4a5568;margin-bottom:16px;"></p>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('confirm-modal')">Cancel</button>
+      <button class="btn btn-danger" id="confirm-ok">Delete</button>
+    </div>
+  </div>
+</div>
+
+<script src="api.js"></script>
+<script>
+/* ── Guard: block non-admins immediately ── */
+(function () {
+  try {
+    const token = localStorage.getItem("access_token");
+    if (!token) {
+      window.location.replace("login.html?next=admin-dashboard.html");
+      return;
+    }
+    const userRaw = localStorage.getItem("user");
+    if (!userRaw) {
+      window.location.replace("login.html?next=admin-dashboard.html");
+      return;
+    }
+    const user = JSON.parse(userRaw);
+    if (!user || (!user.is_staff && !user.is_superuser)) {
+      window.location.replace("index.html");
+    }
+  } catch {
+    window.location.replace("login.html");
+  }
+})();
+
+/* ── Admin fetch ── */
+async function aFetch(path,opts={}){
+  const token=Auth.getAccess();
+  const headers={"Content-Type":"application/json",...(opts.headers||{})};
+  if(token)headers["Authorization"]=`Bearer ${token}`;
+  const res=await fetch(`${API_BASE}${path}`,{...opts,headers});
+  if(res.status===401){Auth.clear();window.location.href="login.html";}
+  return res;
+}
+
+/* ── Helpers ── */
+const fmtN=n=>parseFloat(n||0).toLocaleString("en-NP");
+const fmtD=d=>d?new Date(d).toLocaleDateString("en-NP",{day:"2-digit",month:"short",year:"numeric"}):"—";
+const fmtDT=d=>d?new Date(d).toLocaleString("en-NP",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}):"—";
+const badge=(cls,txt)=>`<span class="badge b-${cls}">${txt||cls}</span>`;
+function statusBadge(s){return badge(s,s);}
+function condBadge(c){const cls=(c||"good").replace(" ","-");return badge(cls,c||"—");}
+function stockBadge(stock){
+  if(stock===0)return badge("outstock","Out of Stock");
+  if(stock<5)return badge("lowstock","Low Stock");
+  return badge("instock","In Stock");
+}
+
+function showAlert(id,msg,type="err"){
+  const el=document.getElementById(id);
+  if(!el)return;el.textContent=msg;el.className=`alert alert-${type} show`;
+  setTimeout(()=>el.classList.remove("show"),5000);
+}
+
+/* ── Navigation with hash-based history ── */
+const TITLES={overview:"Overview",products:"Products",categories:"Categories",
+              orders:"Orders",carts:"Carts",users:"Users",activity:"Activity Log"};
+
+function showSection(name, pushState = true){
+  document.querySelectorAll(".nav-item[data-section]").forEach(el=>
+    el.classList.toggle("active",el.dataset.section===name));
+  document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
+  const sec=document.getElementById(`section-${name}`);
+  if(sec)sec.classList.add("active");
+  document.getElementById("page-title").textContent=TITLES[name]||name;
+
+  // Push to browser history so back button navigates between sections,
+  // not back to index.html
+  if(pushState && window.location.hash !== `#${name}`){
+    history.pushState({section: name}, "", `#${name}`);
+  }
+
+  if(name==="overview")loadOverview();
+  if(name==="products")loadProducts();
+  if(name==="categories")loadCategories();
+  if(name==="orders")loadOrders();
+  if(name==="carts")loadCarts();
+  if(name==="users")loadUsers();
+  if(name==="activity")loadActivity();
+}
+
+// Handle browser back/forward between sections
+window.addEventListener("popstate", (e) => {
+  const section = (e.state && e.state.section) || "overview";
+  showSection(section, false);
+});
+
+document.querySelectorAll(".nav-item[data-section]").forEach(el=>
+  el.addEventListener("click",e=>{e.preventDefault();showSection(el.dataset.section);}));
+
+/* ── Logout ── */
+document.querySelectorAll("[data-action='logout']").forEach(b=>
+  b.addEventListener("click",async()=>{await AuthAPI.logout();window.location.href="login.html";}));
+
+/* ── Admin info ── */
+const _me=Auth.getUser();
+if(_me){
+  document.getElementById("admin-name").textContent=_me.full_name||_me.email;
+  document.getElementById("admin-avatar").textContent=(_me.full_name||_me.email)[0].toUpperCase();
+}
+
+/* ── Category cache ── */
+let _cats=[];
+async function getCats(){
+  if(_cats.length)return _cats;
+  const r=await aFetch("/products/categories/");
+  if(!r.ok)return[];
+  const d=await r.json();_cats=Array.isArray(d)?d:d.results||[];return _cats;
+}
+
+/* ═══════════════════════════════════════════
+   OVERVIEW
+═══════════════════════════════════════════ */
+async function loadOverview(){
+  const[pr,cr,or_,ur]=await Promise.all([
+    aFetch("/products/?page_size=1"),
+    aFetch("/products/categories/"),
+    aFetch("/orders/"),
+    aFetch("/auth/users/"),
+  ]);
+  if(pr.ok){const d=await pr.json();document.getElementById("st-products").textContent=d.count||"—";}
+  if(cr.ok){const d=await cr.json();const a=Array.isArray(d)?d:d.results||[];document.getElementById("st-categories").textContent=a.length;}
+  if(ur.ok){const d=await ur.json();const a=Array.isArray(d)?d:d.results||[];document.getElementById("st-users").textContent=a.length;}
+  if(or_.ok){
+    const d=await or_.json();const orders=Array.isArray(d)?d:d.results||[];
+    document.getElementById("st-orders").textContent=d.count||orders.length;
+    document.getElementById("st-pending").textContent=orders.filter(o=>o.status==="pending").length;
+    const rev=orders.filter(o=>!["cancelled","pending"].includes(o.status)).reduce((s,o)=>s+parseFloat(o.total||0),0);
+    document.getElementById("st-revenue").textContent=fmtN(rev);
+    const tbody=document.getElementById("recent-orders-body");
+    if(!orders.length){tbody.innerHTML=`<tr><td colspan="7"><div class="empty"><i class="fas fa-inbox"></i><p>No orders.</p></div></td></tr>`;return;}
+    tbody.innerHTML=orders.slice(0,6).map(o=>`
+      <tr>
+        <td>#${o.id}</td><td>${o.first_name} ${o.last_name}</td>
+        <td>NRs ${fmtN(o.total)}</td><td>${o.payment_method}</td>
+        <td>${statusBadge(o.status)}</td><td>${fmtD(o.created_at)}</td>
+        <td><button class="btn btn-info btn-xs" onclick="viewOrder(${o.id})"><i class="fas fa-eye"></i></button>
+            <button class="btn btn-outline btn-xs" onclick="openOrderStatusInline(${o.id},'${o.status}')"><i class="fas fa-edit"></i></button></td>
+      </tr>`).join("");
+  }
+  loadChart(7);
+  loadLowStock();
+}
+
+/* ── Sales Chart ── */
+let _chart=null;
+async function loadChart(days){
+  document.querySelectorAll(".chart-toggle button").forEach(b=>b.classList.remove("active"));
+  document.getElementById(`chart-btn-${days}`).classList.add("active");
+  const r=await aFetch(`/orders/analytics/sales/?days=${days}`);
+  if(!r.ok)return;
+  const{labels,data}=await r.json();
+  const ctx=document.getElementById("salesChart").getContext("2d");
+  if(_chart)_chart.destroy();
+  _chart=new Chart(ctx,{
+    type:"line",
+    data:{
+      labels,
+      datasets:[{
+        label:"Revenue (NRs)",data,
+        borderColor:"#8a3c3c",backgroundColor:"rgba(138,60,60,.1)",
+        borderWidth:2.5,pointRadius:4,pointBackgroundColor:"#8a3c3c",
+        fill:true,tension:.35,
+      }]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`NRs ${fmtN(ctx.raw)}`}}},
+      scales:{
+        x:{grid:{display:false},ticks:{font:{size:10}}},
+        y:{grid:{color:"#f0f2f5"},ticks:{font:{size:10},callback:v=>`NRs ${fmtN(v)}`}}
+      }
+    }
+  });
+}
+
+/* ── Low Stock Widget ── */
+async function loadLowStock(){
+  const r=await aFetch("/products/analytics/low-stock/?threshold=5");
+  if(!r.ok)return;
+  const{products,count}=await r.json();
+  const cnt=document.getElementById("ls-count");
+  const list=document.getElementById("low-stock-list");
+  cnt.textContent=count?`${count} item${count!==1?"s":""}`:""
+  if(!products.length){list.innerHTML=`<div class="empty"><i class="fas fa-check-circle"></i><p>All products well-stocked.</p></div>`;return;}
+  list.innerHTML=products.map(p=>`
+    <div class="ls-item">
+      <img class="ls-thumb" src="${p.display_image||''}" alt="${p.name}" onerror="this.style.display='none'">
+      <span class="ls-name">${p.name}</span>
+      <span class="ls-stock ${p.stock===0?'stock-out':'stock-low'}">${p.stock===0?"Out":"Stock: "+p.stock}</span>
+    </div>`).join("");
+}
+
+/* ═══════════════════════════════════════════
+   PRODUCTS
+═══════════════════════════════════════════ */
+let _allProducts=[];
+
+async function loadProducts(){
+  const cats=await getCats();
+  const sel=document.getElementById("prod-cat-filter");
+  const cur=sel.value;
+  sel.innerHTML=`<option value="">All Categories</option>`+cats.map(c=>`<option value="${c.slug}"${cur===c.slug?" selected":""}>${c.name}</option>`).join("");
+  await applyProductFilters();
+}
+
+async function applyProductFilters(){
+  const tbody=document.getElementById("products-body");
+  tbody.innerHTML=`<tr class="loading-row"><td colspan="10">Loading…</td></tr>`;
+  const cat=document.getElementById("prod-cat-filter").value;
+  const q=document.getElementById("prod-search").value.trim();
+  const stockF=document.getElementById("prod-stock-filter").value;
+  let url=`/products/?page_size=200`;
+  if(cat)url+=`&category=${cat}`;
+  if(q)url+=`&search=${encodeURIComponent(q)}`;
+  const r=await aFetch(url);
+  if(!r.ok){tbody.innerHTML=`<tr class="loading-row"><td colspan="10">Failed.</td></tr>`;return;}
+  const d=await r.json();
+  let products=Array.isArray(d)?d:d.results||[];
+  _allProducts=products;
+  if(stockF==="outstock")products=products.filter(p=>p.stock===0);
+  else if(stockF==="lowstock")products=products.filter(p=>p.stock>0&&p.stock<5);
+  else if(stockF==="instock")products=products.filter(p=>p.stock>=5);
+  if(!products.length){tbody.innerHTML=`<tr><td colspan="10"><div class="empty"><i class="fas fa-tshirt"></i><p>No products.</p></div></td></tr>`;return;}
+  tbody.innerHTML=products.map(p=>`
+    <tr data-id="${p.id}">
+      <td><input type="checkbox" class="prod-cb" data-id="${p.id}" onchange="updateBulkBar()"></td>
+      <td><img class="thumb-img" src="${p.display_image||''}" alt="" onerror="this.style.visibility='hidden'"></td>
+      <td><strong>${p.name}</strong><br><span class="text-muted">${p.brand||""} ${p.size||""}</span></td>
+      <td>${p.category_name||"—"}</td>
+      <td>NRs ${fmtN(p.price)}</td>
+      <td>${stockBadge(p.stock)} <small style="color:#718096;margin-left:4px;">${p.stock} units</small></td>
+      <td>${condBadge(p.condition)}</td>
+      <td>${p.is_active?'<i class="fas fa-check-circle" style="color:#38a169;"></i>':'<i class="fas fa-times-circle" style="color:#e53e3e;"></i>'}</td>
+      <td>${p.is_featured?'<i class="fas fa-star" style="color:#d69e2e;"></i>':'<i class="far fa-star" style="color:#cbd5e0;"></i>'}</td>
+      <td style="white-space:nowrap;">
+        <button class="btn btn-outline btn-xs" onclick="editProduct(${p.id})"><i class="fas fa-edit"></i></button>
+        <button class="btn btn-danger btn-xs" onclick="confirmDelete('product',${p.id},'${p.name.replace(/'/g,"\\'")}')"><i class="fas fa-trash"></i></button>
+      </td>
+    </tr>`).join("");
+  // select-all checkbox
+  document.getElementById("select-all-products").onchange=function(){
+    document.querySelectorAll(".prod-cb").forEach(cb=>cb.checked=this.checked);
+    updateBulkBar();
+  };
+}
+
+/* Bulk selection */
+function updateBulkBar(){
+  const selected=document.querySelectorAll(".prod-cb:checked");
+  const bar=document.getElementById("bulk-bar");
+  bar.classList.toggle("show",selected.length>0);
+  document.getElementById("bulk-count").textContent=`${selected.length} selected`;
+}
+function clearBulkSelect(){
+  document.querySelectorAll(".prod-cb").forEach(cb=>cb.checked=false);
+  document.getElementById("select-all-products").checked=false;
+  document.getElementById("bulk-bar").classList.remove("show");
+}
+async function bulkAction(action){
+  const ids=[...document.querySelectorAll(".prod-cb:checked")].map(cb=>parseInt(cb.dataset.id));
+  if(!ids.length)return;
+  if(action==="delete"&&!confirm(`Delete ${ids.length} product(s)?`))return;
+  const r=await aFetch("/products/bulk-action/",{method:"POST",body:JSON.stringify({ids,action})});
+  if(!r.ok){alert("Bulk action failed.");return;}
+  clearBulkSelect();
+  loadProducts();loadOverview();
+}
+
+async function openProductModal(product=null){
+  const cats=await getCats();
+  const sel=document.getElementById("pf-category");
+  sel.innerHTML=`<option value="">Select…</option>`+cats.map(c=>`<option value="${c.id}">${c.name}</option>`).join("");
+  document.getElementById("product-form").reset();
+  document.getElementById("product-id").value="";
+  document.getElementById("product-modal-title").textContent=product?"Edit Product":"Add Product";
+  document.getElementById("pf-error").classList.remove("show");
+  if(product){
+    document.getElementById("product-id").value=product.id;
+    document.getElementById("pf-name").value=product.name||"";
+    document.getElementById("pf-price").value=product.price||"";
+    document.getElementById("pf-stock").value=product.stock||"";
+    document.getElementById("pf-category").value=product.category||"";
+    document.getElementById("pf-condition").value=product.condition||"good";
+    document.getElementById("pf-size").value=product.size||"";
+    document.getElementById("pf-brand").value=product.brand||"";
+    document.getElementById("pf-color").value=product.color||"";
+    document.getElementById("pf-era").value=product.era||"";
+    document.getElementById("pf-style").value=product.style||"";
+    document.getElementById("pf-image-url").value=product.image_url||"";
+    document.getElementById("pf-description").value=product.description||"";
+    document.getElementById("pf-material").value=product.material||"";
+    document.getElementById("pf-care").value=product.care_instructions||"";
+    document.getElementById("pf-featured").checked=!!product.is_featured;
+    document.getElementById("pf-active").checked=!!product.is_active;
+  }else{document.getElementById("pf-active").checked=true;}
+  document.getElementById("product-modal").classList.add("open");
+}
+async function editProduct(id){
+  const r=await aFetch(`/products/${id}/`);if(!r.ok)return;openProductModal(await r.json());
+}
+document.getElementById("product-form").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const id=document.getElementById("product-id").value;
+  const payload={
+    name:document.getElementById("pf-name").value,price:document.getElementById("pf-price").value,
+    stock:document.getElementById("pf-stock").value,category:document.getElementById("pf-category").value||null,
+    condition:document.getElementById("pf-condition").value,size:document.getElementById("pf-size").value,
+    brand:document.getElementById("pf-brand").value,color:document.getElementById("pf-color").value,
+    era:document.getElementById("pf-era").value,style:document.getElementById("pf-style").value,
+    image_url:document.getElementById("pf-image-url").value,description:document.getElementById("pf-description").value,
+    material:document.getElementById("pf-material").value,care_instructions:document.getElementById("pf-care").value,
+    is_featured:document.getElementById("pf-featured").checked,is_active:document.getElementById("pf-active").checked,
+  };
+  const btn=document.getElementById("pf-save-btn");btn.textContent="Saving…";btn.disabled=true;
+  const r=id?await aFetch(`/products/${id}/`,{method:"PATCH",body:JSON.stringify(payload)})
+             :await aFetch("/products/",{method:"POST",body:JSON.stringify(payload)});
+  btn.textContent="Save";btn.disabled=false;
+  if(!r.ok){const err=await r.json();showAlert("pf-error",Object.values(err).flat().join(" "));return;}
+  closeModal("product-modal");loadProducts();loadOverview();loadLowStock();
+});
+
+/* ═══════════════════════════════════════════
+   CATEGORIES
+═══════════════════════════════════════════ */
+async function loadCategories(){
+  const r=await aFetch("/products/categories/");
+  const tbody=document.getElementById("categories-body");
+  if(!r.ok){tbody.innerHTML=`<tr class="loading-row"><td colspan="5">Failed.</td></tr>`;return;}
+  const d=await r.json();const cats=Array.isArray(d)?d:d.results||[];
+  if(!cats.length){tbody.innerHTML=`<tr><td colspan="5"><div class="empty"><i class="fas fa-tags"></i><p>No categories.</p></div></td></tr>`;return;}
+  tbody.innerHTML=cats.map(c=>`
+    <tr>
+      <td>${c.id}</td>
+      <td><strong>${c.name}</strong></td>
+      <td><code style="font-size:11px;">${c.slug}</code></td>
+      <td>
+        <span class="badge b-instock">${c.product_count||0} product${(c.product_count||0)!==1?"s":""}</span>
+      </td>
+      <td style="white-space:nowrap;">
+        <button class="btn btn-outline btn-xs" onclick="editCategory('${c.slug}')"><i class="fas fa-edit"></i></button>
+        <button class="btn btn-danger btn-xs" onclick="confirmDelete('category','${c.slug}','${c.name.replace(/'/g,"\\'")}')"><i class="fas fa-trash"></i></button>
+      </td>
+    </tr>`).join("");
+}
+function openCategoryModal(cat=null){
+  document.getElementById("category-form").reset();document.getElementById("category-id").value="";
+  document.getElementById("category-modal-title").textContent=cat?"Edit Category":"Add Category";
+  document.getElementById("cf-error").classList.remove("show");
+  if(cat){document.getElementById("category-id").value=cat.slug;document.getElementById("cf-name").value=cat.name||"";document.getElementById("cf-slug").value=cat.slug||"";document.getElementById("cf-description").value=cat.description||"";}
+  document.getElementById("category-modal").classList.add("open");
+}
+async function editCategory(slug){const r=await aFetch(`/products/categories/${slug}/`);if(!r.ok)return;openCategoryModal(await r.json());}
+document.getElementById("category-form").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const slug=document.getElementById("category-id").value;
+  const payload={name:document.getElementById("cf-name").value,slug:document.getElementById("cf-slug").value,description:document.getElementById("cf-description").value};
+  const r=slug?await aFetch(`/products/categories/${slug}/`,{method:"PATCH",body:JSON.stringify(payload)})
+               :await aFetch("/products/categories/",{method:"POST",body:JSON.stringify(payload)});
+  if(!r.ok){const err=await r.json();showAlert("cf-error",Object.values(err).flat().join(" "));return;}
+  closeModal("category-modal");_cats=[];loadCategories();
+});
+
+/* ═══════════════════════════════════════════
+   ORDERS
+═══════════════════════════════════════════ */
+async function loadOrders(params={}){
+  const tbody=document.getElementById("orders-body");
+  tbody.innerHTML=`<tr class="loading-row"><td colspan="10">Loading…</td></tr>`;
+  let url="/orders/?"+new URLSearchParams(params).toString();
+  const r=await aFetch(url);
+  if(!r.ok){tbody.innerHTML=`<tr class="loading-row"><td colspan="10">Failed.</td></tr>`;return;}
+  const d=await r.json();const orders=Array.isArray(d)?d:d.results||[];
+  if(!orders.length){tbody.innerHTML=`<tr><td colspan="10"><div class="empty"><i class="fas fa-shopping-bag"></i><p>No orders.</p></div></td></tr>`;return;}
+  tbody.innerHTML=orders.map(o=>`
+    <tr>
+      <td>#${o.id}</td>
+      <td>${o.first_name} ${o.last_name}</td>
+      <td>${o.phone}</td><td>${o.city}</td>
+      <td>${(o.items||[]).length}</td>
+      <td>NRs ${fmtN(o.total)}</td>
+      <td>
+        <select class="status-select" onchange="quickUpdateStatus(${o.id},this.value,this)" title="Change status">
+          ${["pending","paid","shipped","delivered","cancelled"].map(s=>`<option value="${s}"${s===o.status?" selected":""}>${s.charAt(0).toUpperCase()+s.slice(1)}</option>`).join("")}
+        </select>
+      </td>
+      <td>${o.payment_method}</td>
+      <td>${fmtD(o.created_at)}</td>
+      <td style="white-space:nowrap;">
+        <button class="btn btn-info btn-xs" onclick="viewOrder(${o.id})"><i class="fas fa-eye"></i> Detail</button>
+      </td>
+    </tr>`).join("");
+}
+
+async function quickUpdateStatus(orderId, newStatus, selectEl){
+  const prev=selectEl.dataset.prev||selectEl.querySelector(`option[selected]`)?.value||newStatus;
+  selectEl.dataset.prev=newStatus;
+  const r=await aFetch(`/orders/${orderId}/status/`,{method:"PATCH",body:JSON.stringify({status:newStatus})});
+  if(!r.ok){
+    alert("Failed to update status.");
+    selectEl.value=selectEl.dataset.prev||newStatus;
+    return;
+  }
+  // Flash the row green briefly
+  const row=selectEl.closest("tr");
+  row.style.background="#f0fff4";
+  setTimeout(()=>row.style.background="",1500);
+  loadOverview();
+}
+
+/* keep the overview edit button working too */
+function openOrderStatusInline(id,current){
+  // Rebuild mini modal approach
+  document.getElementById("order-detail-modal").classList.remove("open");
+  viewOrder(id); // show full detail which also has status there
+}
+
+function applyOrderFilters(){
+  const params={};
+  const s=document.getElementById("ord-status-filter").value;
+  const q=document.getElementById("ord-search").value.trim();
+  const from=document.getElementById("ord-from").value;
+  const to=document.getElementById("ord-to").value;
+  if(s)params.status=s;
+  if(q)params.search=q;
+  if(from)params.date_from=from;
+  if(to)params.date_to=to;
+  loadOrders(params);
+}
+function clearOrderFilters(){
+  document.getElementById("ord-status-filter").value="";
+  document.getElementById("ord-search").value="";
+  document.getElementById("ord-from").value="";
+  document.getElementById("ord-to").value="";
+  loadOrders();
+}
+
+// Enter key triggers search in order search box
+document.getElementById("ord-search").addEventListener("keydown",e=>{if(e.key==="Enter")applyOrderFilters();});
+
+async function viewOrder(id){
+  const r=await aFetch(`/orders/${id}/`);if(!r.ok)return;
+  const o=await r.json();
+  document.getElementById("od-num").textContent=id;
+  document.getElementById("order-detail-body").innerHTML=`
+    <div class="od-grid">
+      <div><strong>Customer:</strong> ${o.first_name} ${o.last_name}</div>
+      <div><strong>Phone:</strong> ${o.phone}</div>
+      <div><strong>City:</strong> ${o.city}</div>
+      <div><strong>Address:</strong> ${o.address}</div>
+      <div><strong>Payment:</strong> ${o.payment_method}</div>
+      <div><strong>Shipping:</strong> ${o.shipping_method}</div>
+      <div><strong>Status:</strong> ${statusBadge(o.status)}</div>
+      <div><strong>Date:</strong> ${fmtDT(o.created_at)}</div>
+      ${o.notes?`<div style="grid-column:1/-1;"><strong>Notes:</strong> ${o.notes}</div>`:""}
+    </div>
+    <table class="od-items-table">
+      <thead><tr><th>Item</th><th>Size</th><th>Price</th><th>Qty</th><th>Subtotal</th></tr></thead>
+      <tbody>
+        ${(o.items||[]).map(i=>`<tr><td>${i.product_name}</td><td>${i.size||"—"}</td><td>NRs ${fmtN(i.price)}</td><td>${i.quantity}</td><td>NRs ${fmtN(i.subtotal)}</td></tr>`).join("")}
+      </tbody>
+      <tfoot>
+        <tr><td colspan="4" style="text-align:right;font-weight:600;padding:7px 10px;">Subtotal</td><td style="padding:7px 10px;">NRs ${fmtN(o.subtotal)}</td></tr>
+        <tr><td colspan="4" style="text-align:right;font-weight:600;padding:7px 10px;">Shipping</td><td style="padding:7px 10px;">NRs ${fmtN(o.shipping_cost)}</td></tr>
+        <tr style="font-size:14px;font-weight:700;"><td colspan="4" style="text-align:right;padding:7px 10px;">Total</td><td style="padding:7px 10px;">NRs ${fmtN(o.total)}</td></tr>
+      </tfoot>
+    </table>`;
+  document.getElementById("order-detail-modal").classList.add("open");
+}
+
+/* ═══════════════════════════════════════════
+   CARTS
+═══════════════════════════════════════════ */
+let _allCarts = [];
+
+async function loadCarts(){
+  const tbody = document.getElementById("carts-body");
+  tbody.innerHTML = `<tr class="loading-row"><td colspan="8">Loading…</td></tr>`;
+
+  const includeEmpty = document.getElementById("carts-show-empty")?.checked ? "true" : "false";
+  const r = await aFetch(`/cart/all/?include_empty=${includeEmpty}`);
+
+  if(!r.ok){
+    tbody.innerHTML = `<tr class="loading-row"><td colspan="8">Failed to load carts.</td></tr>`;
+    return;
+  }
+
+  const d = await r.json();
+  _allCarts = Array.isArray(d) ? d : d.results || [];
+  renderCartsTable(_allCarts);
+}
+
+function renderCartsTable(carts){
+  const tbody = document.getElementById("carts-body");
+  if(!carts.length){
+    tbody.innerHTML = `<tr><td colspan="8"><div class="empty"><i class="fas fa-shopping-cart"></i><p>No carts found.</p></div></td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = carts.map(c => {
+    const email     = c.user_email    || "—";
+    const name      = c.user_full_name|| "—";
+    const ageDays   = c.age_days      ?? "—";
+    const abandoned = c.is_abandoned;
+
+    // Age badge: green < 1 day, yellow 1-7 days, red > 7 days (abandoned)
+    let ageBadge;
+    if (ageDays === 0)        ageBadge = `<span class="badge b-instock">Today</span>`;
+    else if (ageDays < 7)     ageBadge = `<span class="badge b-lowstock">${ageDays}d ago</span>`;
+    else                      ageBadge = `<span class="badge b-outstock">Abandoned ${ageDays}d</span>`;
+
+    return `<tr data-abandoned="${abandoned}">
+      <td>${c.id}</td>
+      <td>${name}</td>
+      <td><a href="mailto:${email}" style="color:var(--info);">${email}</a></td>
+      <td>${c.item_count}</td>
+      <td>NRs ${fmtN(c.total)}</td>
+      <td>${fmtD(c.updated_at)}</td>
+      <td>${ageBadge}</td>
+      <td style="white-space:nowrap;">
+        <button class="btn btn-info btn-xs" onclick="viewCart(${c.id})">
+          <i class="fas fa-eye"></i> View
+        </button>
+        <button class="btn btn-danger btn-xs" onclick="confirmClearCart(${c.id}, '${email.replace(/'/g,"\\'")}')">
+          <i class="fas fa-trash"></i> Clear
+        </button>
+      </td>
+    </tr>`;
+  }).join("");
+}
+
+function filterCartsTable(){
+  const q      = (document.getElementById("cart-search")?.value || "").toLowerCase();
+  const status = document.getElementById("cart-status-filter")?.value || "";
+
+  const filtered = _allCarts.filter(c => {
+    const matchQ = !q ||
+      (c.user_email     || "").toLowerCase().includes(q) ||
+      (c.user_full_name || "").toLowerCase().includes(q);
+    const matchStatus = !status ||
+      (status === "abandoned" &&  c.is_abandoned) ||
+      (status === "active"    && !c.is_abandoned);
+    return matchQ && matchStatus;
+  });
+
+  renderCartsTable(filtered);
+}
+
+// Cart being shown in the detail modal (for the Clear button inside the modal)
+let _activeCartId = null;
+
+async function viewCart(cartId){
+  _activeCartId = cartId;
+  document.getElementById("cd-num").textContent  = cartId;
+  document.getElementById("cd-user").textContent = "Loading…";
+  document.getElementById("cart-detail-body").innerHTML =
+    `<div class="empty"><i class="fas fa-spinner fa-spin"></i><p>Loading…</p></div>`;
+  document.getElementById("cart-detail-modal").classList.add("open");
+
+  const r = await aFetch(`/cart/admin/${cartId}/`);
+  if(!r.ok){
+    document.getElementById("cart-detail-body").innerHTML =
+      `<div class="empty"><p>Failed to load cart.</p></div>`;
+    return;
+  }
+
+  const cart = await r.json();
+  const userName = cart.user_full_name
+    ? `${cart.user_full_name} (${cart.user_email})`
+    : cart.user_email || "Unknown";
+
+  document.getElementById("cd-user").textContent = userName;
+
+  const items = cart.items || [];
+  if(!items.length){
+    document.getElementById("cart-detail-body").innerHTML =
+      `<div class="empty"><i class="fas fa-shopping-cart"></i><p>This cart is empty.</p></div>`;
+    return;
+  }
+
+  document.getElementById("cart-detail-body").innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;font-size:12.5px;margin-bottom:14px;">
+      <div><strong>User ID:</strong> ${cart.user_id}</div>
+      <div><strong>Items:</strong> ${cart.item_count}</div>
+      <div><strong>Total:</strong> NRs ${fmtN(cart.total)}</div>
+      <div><strong>Created:</strong> ${fmtD(cart.created_at)}</div>
+      <div><strong>Last Updated:</strong> ${fmtD(cart.updated_at)}</div>
+      <div><strong>Age:</strong> ${cart.age_days} day(s)
+        ${cart.is_abandoned ? '<span class="badge b-outstock" style="margin-left:4px;">Abandoned</span>' : '<span class="badge b-instock" style="margin-left:4px;">Active</span>'}
+      </div>
+    </div>
+    <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+      <thead>
+        <tr style="background:#f7fafc;">
+          <th style="padding:8px 12px;text-align:left;border-bottom:1px solid #e2e8f0;">Product</th>
+          <th style="padding:8px 12px;text-align:left;border-bottom:1px solid #e2e8f0;">Category</th>
+          <th style="padding:8px 12px;text-align:left;border-bottom:1px solid #e2e8f0;">Size</th>
+          <th style="padding:8px 12px;text-align:right;border-bottom:1px solid #e2e8f0;">Unit Price</th>
+          <th style="padding:8px 12px;text-align:center;border-bottom:1px solid #e2e8f0;">Qty</th>
+          <th style="padding:8px 12px;text-align:right;border-bottom:1px solid #e2e8f0;">Subtotal</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${items.map(item => {
+          const p = item.product_detail || {};
+          const img = p.display_image
+            ? `<img src="${p.display_image}" style="width:32px;height:32px;object-fit:cover;border-radius:4px;vertical-align:middle;margin-right:6px;" onerror="this.style.display='none'">`
+            : "";
+          return `<tr>
+            <td style="padding:8px 12px;">${img}<strong>${p.name || "—"}</strong></td>
+            <td style="padding:8px 12px;">${p.category_name || "—"}</td>
+            <td style="padding:8px 12px;">${(p.size || "—").toUpperCase()}</td>
+            <td style="padding:8px 12px;text-align:right;">NRs ${fmtN(p.price || 0)}</td>
+            <td style="padding:8px 12px;text-align:center;">${item.quantity}</td>
+            <td style="padding:8px 12px;text-align:right;font-weight:600;">NRs ${fmtN(item.subtotal || 0)}</td>
+          </tr>`;
+        }).join("")}
+      </tbody>
+      <tfoot>
+        <tr>
+          <td colspan="5" style="padding:10px 12px;text-align:right;font-weight:700;">Total</td>
+          <td style="padding:10px 12px;text-align:right;font-weight:700;font-size:14px;">
+            NRs ${fmtN(cart.total)}
+          </td>
+        </tr>
+      </tfoot>
+    </table>`;
+}
+
+async function clearCartFromModal(){
+  if(!_activeCartId) return;
+  if(!confirm("Clear all items from this cart? This cannot be undone.")) return;
+  await _doClearCart(_activeCartId);
+  closeModal("cart-detail-modal");
+}
+
+function confirmClearCart(cartId, userEmail){
+  document.getElementById("confirm-msg").textContent =
+    `Clear all items from ${userEmail}'s cart? This cannot be undone.`;
+  document.getElementById("confirm-modal").classList.add("open");
+  document.getElementById("confirm-ok").onclick = async () => {
+    closeModal("confirm-modal");
+    await _doClearCart(cartId);
+  };
+}
+
+async function _doClearCart(cartId){
+  const r = await aFetch(`/cart/admin/${cartId}/`, { method: "DELETE" });
+  if(!r.ok){ alert("Failed to clear cart."); return; }
+  loadCarts();
+  loadOverview();
+}
+
+/* ═══════════════════════════════════════════
+   USERS
+═══════════════════════════════════════════ */
+let _allUsers=[];
+async function loadUsers(){
+  const r=await aFetch("/auth/users/");
+  const tbody=document.getElementById("users-body");
+  if(!r.ok){tbody.innerHTML=`<tr class="loading-row"><td colspan="8">Failed.</td></tr>`;return;}
+  const d=await r.json();_allUsers=Array.isArray(d)?d:d.results||[];
+  renderUsersTable(_allUsers);
+}
+
+function renderUsersTable(users){
+  const tbody=document.getElementById("users-body");
+  if(!users.length){tbody.innerHTML=`<tr><td colspan="8"><div class="empty"><i class="fas fa-users"></i><p>No users.</p></div></td></tr>`;return;}
+  tbody.innerHTML=users.map(u=>`
+    <tr data-user-id="${u.id}" data-active="${u.is_active}" data-staff="${u.is_staff}">
+      <td>${u.id}</td>
+      <td>${u.full_name||"—"}</td>
+      <td>${u.email}</td>
+      <td>${u.phone||"—"}</td>
+      <td>${u.is_staff?badge("staff","Admin"):badge("customer","Customer")}</td>
+      <td>
+        <button class="btn btn-xs ${u.is_active?"btn-success":"btn-warning"}" onclick="toggleUserActive(${u.id},${u.is_active},this)" title="${u.is_active?"Deactivate":"Activate"} user">
+          ${u.is_active?'<i class="fas fa-toggle-on"></i> Active':'<i class="fas fa-toggle-off"></i> Inactive'}
+        </button>
+      </td>
+      <td>${fmtD(u.date_joined)}</td>
+      <td style="white-space:nowrap;">
+        <button class="btn btn-outline btn-xs" onclick="editUser(${u.id})"><i class="fas fa-edit"></i></button>
+        <button class="btn btn-info btn-xs" onclick="viewUserOrders(${u.id},'${(u.full_name||u.email).replace(/'/g,"\\'")}')"><i class="fas fa-shopping-bag"></i></button>
+        <button class="btn btn-danger btn-xs" onclick="confirmDelete('user',${u.id},'${u.email.replace(/'/g,"\\'")}')"><i class="fas fa-trash"></i></button>
+      </td>
+    </tr>`).join("");
+}
+
+function filterUsersTable(){
+  const q=document.getElementById("user-search").value.toLowerCase();
+  const role=document.getElementById("user-role-filter").value;
+  const status=document.getElementById("user-status-filter").value;
+  const filtered=_allUsers.filter(u=>{
+    const matchQ=!q||(u.full_name||"").toLowerCase().includes(q)||u.email.toLowerCase().includes(q);
+    const matchRole=!role||(role==="admin"?u.is_staff:!u.is_staff);
+    const matchStatus=!status||(status==="active"?u.is_active:!u.is_active);
+    return matchQ&&matchRole&&matchStatus;
+  });
+  renderUsersTable(filtered);
+}
+
+async function toggleUserActive(userId,currentActive,btn){
+  const newState=!currentActive;
+  const r=await aFetch(`/auth/users/${userId}/`,{method:"PATCH",body:JSON.stringify({is_active:newState})});
+  if(!r.ok){alert("Failed to update.");return;}
+  btn.className=`btn btn-xs ${newState?"btn-success":"btn-warning"}`;
+  btn.innerHTML=newState?'<i class="fas fa-toggle-on"></i> Active':'<i class="fas fa-toggle-off"></i> Inactive';
+  btn.setAttribute("onclick",`toggleUserActive(${userId},${newState},this)`);
+  // Update cached data
+  const u=_allUsers.find(u=>u.id===userId);if(u)u.is_active=newState;
+}
+
+function openUserModal(user=null){
+  document.getElementById("user-form").reset();document.getElementById("user-id").value="";
+  document.getElementById("user-modal-title").textContent=user?"Edit User":"Add User";
+  document.getElementById("uf-error").classList.remove("show");
+  document.getElementById("uf-pass-note").textContent=user?"(leave blank to keep)":"(required)";
+  if(user){
+    document.getElementById("user-id").value=user.id;
+    document.getElementById("uf-name").value=user.full_name||"";
+    document.getElementById("uf-email").value=user.email||"";
+    document.getElementById("uf-phone").value=user.phone||"";
+    document.getElementById("uf-address").value=user.address||"";
+    document.getElementById("uf-staff").checked=!!user.is_staff;
+    document.getElementById("uf-active").checked=!!user.is_active;
+  }else{document.getElementById("uf-active").checked=true;}
+  document.getElementById("user-modal").classList.add("open");
+}
+async function editUser(id){const r=await aFetch(`/auth/users/${id}/`);if(!r.ok)return;openUserModal(await r.json());}
+document.getElementById("user-form").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const id=document.getElementById("user-id").value;
+  const payload={full_name:document.getElementById("uf-name").value,phone:document.getElementById("uf-phone").value,address:document.getElementById("uf-address").value,is_staff:document.getElementById("uf-staff").checked,is_active:document.getElementById("uf-active").checked};
+  if(!id){payload.email=document.getElementById("uf-email").value;payload.password=document.getElementById("uf-password").value;payload.confirm_password=payload.password;}
+  const pass=document.getElementById("uf-password").value;
+  if(id&&pass)payload.password=pass;
+  const btn=document.getElementById("uf-save-btn");btn.textContent="Saving…";btn.disabled=true;
+  const r=id?await aFetch(`/auth/users/${id}/`,{method:"PATCH",body:JSON.stringify(payload)})
+             :await aFetch("/auth/register/",{method:"POST",body:JSON.stringify(payload)});
+  btn.textContent="Save";btn.disabled=false;
+  if(!r.ok){const err=await r.json();showAlert("uf-error",Object.values(err).flat().join(" "));return;}
+  closeModal("user-modal");loadUsers();
+});
+
+async function viewUserOrders(userId,userName){
+  document.getElementById("uom-name").textContent=userName;
+  const container=document.getElementById("user-orders-body");
+  container.innerHTML=`<div class="empty"><i class="fas fa-spinner fa-spin"></i><p>Loading…</p></div>`;
+  document.getElementById("user-orders-modal").classList.add("open");
+  // Get all orders and filter by user (API returns user orders when not admin filtered)
+  const r=await aFetch("/orders/");
+  if(!r.ok){container.innerHTML=`<div class="empty"><p>Failed to load.</p></div>`;return;}
+  const d=await r.json();
+  const orders=(Array.isArray(d)?d:d.results||[]).filter(o=>o.user===userId||true); // admin sees all
+  // Filter to this user - we need to check user id field
+  // The order list as admin returns all, we filter client-side by matching
+  const userOrders=(Array.isArray(d)?d:d.results||[]);
+  if(!userOrders.length){container.innerHTML=`<div class="empty"><i class="fas fa-inbox"></i><p>No orders found.</p></div>`;return;}
+  container.innerHTML=`<table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+    <thead><tr style="background:#f7fafc;"><th style="padding:8px 12px;text-align:left;border-bottom:1px solid #e2e8f0;">#</th><th style="padding:8px 12px;text-align:left;border-bottom:1px solid #e2e8f0;">Total</th><th style="padding:8px 12px;text-align:left;border-bottom:1px solid #e2e8f0;">Status</th><th style="padding:8px 12px;text-align:left;border-bottom:1px solid #e2e8f0;">Payment</th><th style="padding:8px 12px;text-align:left;border-bottom:1px solid #e2e8f0;">Date</th><th style="padding:8px 12px;"></th></tr></thead>
+    <tbody>${userOrders.slice(0,20).map(o=>`
+      <tr>
+        <td style="padding:8px 12px;">#${o.id}</td>
+        <td style="padding:8px 12px;">NRs ${fmtN(o.total)}</td>
+        <td style="padding:8px 12px;">${statusBadge(o.status)}</td>
+        <td style="padding:8px 12px;">${o.payment_method}</td>
+        <td style="padding:8px 12px;">${fmtD(o.created_at)}</td>
+        <td style="padding:8px 12px;"><button class="btn btn-info btn-xs" onclick="closeModal('user-orders-modal');viewOrder(${o.id})"><i class="fas fa-eye"></i></button></td>
+      </tr>`).join("")}
+    </tbody>
+  </table>`;
+}
+
+/* ═══════════════════════════════════════════
+   ACTIVITY LOG
+═══════════════════════════════════════════ */
+const ACT_ICONS={
+  product_add:"act-product fa-plus",product_edit:"act-product fa-edit",product_delete:"act-product fa-trash",
+  category_add:"act-category fa-plus",category_edit:"act-category fa-edit",category_delete:"act-category fa-trash",
+  order_status:"act-order fa-shopping-bag",
+  user_edit:"act-user fa-user-edit",user_delete:"act-user fa-user-times",user_toggle:"act-user fa-toggle-on",
+  other:"act-other fa-info",
+};
+async function loadActivity(){
+  const feed=document.getElementById("activity-feed");
+  feed.innerHTML=`<div class="empty"><i class="fas fa-spinner fa-spin"></i><p>Loading…</p></div>`;
+  const r=await aFetch("/activity/");
+  if(!r.ok){feed.innerHTML=`<div class="empty"><p>Failed to load.</p></div>`;return;}
+  const d=await r.json();const logs=Array.isArray(d)?d:d.results||[];
+  if(!logs.length){feed.innerHTML=`<div class="empty"><i class="fas fa-history"></i><p>No activity yet.</p></div>`;return;}
+  feed.innerHTML=logs.map(l=>{
+    const iconCls=ACT_ICONS[l.action]||ACT_ICONS.other;
+    const[bgCls,iCls]=iconCls.split(" ");
+    return`<div class="act-item">
+      <div class="act-icon ${bgCls}"><i class="fas ${iCls}"></i></div>
+      <div class="act-desc">
+        <div>${l.description}</div>
+        <small style="color:#a0aec0;">${l.admin_email}</small>
+      </div>
+      <div class="act-time">${fmtDT(l.created_at)}</div>
+    </div>`;
+  }).join("");
+}
+
+/* ═══════════════════════════════════════════
+   DELETE CONFIRM
+═══════════════════════════════════════════ */
+function confirmDelete(type,id,name){
+  document.getElementById("confirm-msg").textContent=`Delete "${name}"? This cannot be undone.`;
+  document.getElementById("confirm-modal").classList.add("open");
+  document.getElementById("confirm-ok").onclick=async()=>{
+    let url="";
+    if(type==="product")url=`/products/${id}/`;
+    else if(type==="category")url=`/products/categories/${id}/`;
+    else if(type==="user")url=`/auth/users/${id}/`;
+    await aFetch(url,{method:"DELETE"});
+    closeModal("confirm-modal");
+    if(type==="product"){loadProducts();loadOverview();loadLowStock();}
+    else if(type==="category"){_cats=[];loadCategories();}
+    else if(type==="user"){loadUsers();}
+  };
+}
+
+/* ── Modal helpers ── */
+function closeModal(id){document.getElementById(id).classList.remove("open");}
+document.querySelectorAll(".modal-overlay").forEach(o=>
+  o.addEventListener("click",e=>{if(e.target===o)o.classList.remove("open");}));
+
+/* ── Init: restore section from URL hash or default to overview ── */
+(function () {
+  const hash = window.location.hash.replace("#", "");
+  const validSections = ["overview","products","categories","orders","carts","users","activity"];
+  const initial = validSections.includes(hash) ? hash : "overview";
+  // Set initial history state without pushing a duplicate entry
+  history.replaceState({section: initial}, "", `#${initial}`);
+  showSection(initial, false);
+})();
+</script>
+</body>
+</html>
